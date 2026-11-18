@@ -25,6 +25,8 @@ def create_app(config_name):
 
     db.init_app(app)
 
+    from life_routines import models
+
     migrate.init_app(app, db)
 
     app.register_blueprint(lr_pilot_bp)
