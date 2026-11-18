@@ -6,6 +6,8 @@ class Base_Config:
 
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "secret-super-jwt-key")
 
+    JWT_LIFETIME_MINUTES = 60
+
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     SQLALCHEMY_DATABASE_URI = os.getenv(
