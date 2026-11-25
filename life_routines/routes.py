@@ -138,22 +138,118 @@ def token_required(view):
                 algorithms=["HS256"],
             )
             user_id = int(payload["sub"])
-        except (jwt.InvalidTokenError, KeyError, TypeError, ValueError):
-            return jsonify({"error": "Invalid or expired token"}), 401
+        except jwt.ExpiredSignatureError:
+            return jsonify({
+                "error": "token_expired",
+                "message": "token has expired"
+            }), 401
+        except jwt.InvalidTokenError:
+            return jsonify({
+                "error": "invalid_token",
+                "message": "token is invalid"
+            }), 401
+        except (KeyError, TypeError, ValueError):
+            return jsonify({
+                "error": "invalid_token",
+                "message": "token is invalid"
+            }), 401
 
-        user = User.query.get(user_id)
-
-        if user is None:
-            return jsonify({"error": "Account no longer exists"}), 401
-
-        g.current_user_id = user.id
+        g.current_user_id = user_id
         return view(*args, **kwargs)
 
     return wrapped
+
 
 @lr_pilot_bp.route("/tkn-check", methods=["GET"])
 @token_required
 def tkn_check():
     return jsonify({"user.id": g.current_user_id}), 200
 
+
+@lr_pilot_bp.route("/protected-test", methods=["GET"])
+@token_required
+def protected_test():
+    return jsonify({
+        "message": "ok",
+        "user_id": g.current_user_id
+    }), 200
+
+
+@lr_pilot_bp.route("/personal", methods=["GET"])
+@token_required
+def personal():
+    user_id = g.current_user_id
+    user = User.query.get(user_id)
+
+    if user is None:
+        return jsonify({
+            "error": "not_found",
+            "message": "profile not found"
+        }), 404
+    
+    return jsonify({
+        "id": user.id,
+        "email": user.email,
+        "created_at": user.created_at.isoformat(),
+    }), 200
+
+
+@lr_pilot_bp.route("/personal", methods=["PATCH"])
+@token_required
+def update_personal():
+    user_id = g.current_user_id
+    user = User.query.get(user_id)
+
+    if user is None:
+        return jsonify({
+            "error": "validation_error",
+            "message": "user not found"
+        }), 404
+
+    data = request.get_json() or {}
+
+    new_email = data.get("email")
+
+    if new_email is not None:
+        if not isinstance(new_email, str):
+            return jsonify({
+                "error": "validation_error",
+                "message": "email must be text"
+            }), 400
+        if len(new_email) > 200:
+            return jsonify({
+                "error": "validation_error",
+                "message": "email is too long"
+            }), 400
+        
+        user.email = new_email
+
+    db.session.commit()
+
+    return jsonify({
+        "id": user.id,
+        "email": user.email,
+        "created_at": user.created_at.isoformat(),
+    }), 200
+
+
+@lr_pilot_bp.route("/admin", methods=["GET"])
+@token_required
+def admin_only():
+    user_id = g.current_user_id
+    user = User.query.get(user_id)
+
+    if user is None:
+        return jsonify({
+            "error": "validation_error",
+            "message": "user not found"
+        }), 404
+
+    if user.role != "admin":
+        return jsonify({
+            "error": "authorization_error",
+            "message": "user not permitted"
+        }), 403    
+
+    return jsonify({"message": "welcome admin"}), 200
 
