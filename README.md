@@ -62,3 +62,50 @@ Apply Existing Migrations:
 (with virtual environment activated)
 Run command:  flask db upgrade
 (command allows to create/update dev db)
+
+
+- RUN WITH DOCKER COMPOSE
+
+Postgres db w/ Docker Compose:
+
+1.
+Build and start containers:
+
+From the (project root) backend-project: 
+docker compose up --build
+
+Command will:
+Build the web image from the Dockerfile
+Start the web Flask container
+Start the db Postgres 16 container
+Create / Use life_routines named volume fro db storage
+
+2.
+Run db migrations inside web container:
+
+In an additional sperate terminal window:
+docker compose exec web flask db upgrade
+
+Command will:
+Apply existing Alembic / Flask-Migrate migrations to Postgres db life_routines_db
+
+3.
+Verify app is running:
+
+Open browser & enter app URL:
+http://lovalhost:8000
+
+Or:
+Send request to an existing API endpoint URL
+
+4.
+Stopping & Restarting:
+
+Stop stack where terminal is running Compose:
+Ctrl + C
+
+Start again:
+docker compose up
+
+Life_routines:
+Volume keeps Postgres data after restart
