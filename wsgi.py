@@ -4,4 +4,4 @@ load_dotenv()
 
 from life_routines import create_app
 
-app = create_app("development")
+app = create_app("production")
